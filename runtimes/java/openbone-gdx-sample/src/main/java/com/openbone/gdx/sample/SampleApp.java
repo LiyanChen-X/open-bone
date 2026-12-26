@@ -1,5 +1,6 @@
 package com.openbone.gdx.sample;
 
+import com.badlogic.gdx.Application.ApplicationType;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.InputAdapter;
@@ -49,6 +50,9 @@ public class SampleApp extends ApplicationAdapter {
       return o;
     }
   }
+
+  /** A coordinate far from everything: a pointer there hits no slot. */
+  private static final double AWAY = -1e9;
 
   private final Options options;
   private OpenBoneDocument doc;
@@ -101,6 +105,11 @@ public class SampleApp extends ApplicationAdapter {
         return true;
       }
 
+      /** The pointer is gone: a move far from everything ends hovers, so exit listeners run. */
+      private void leave() {
+        instance.pointer("move", AWAY, AWAY);
+      }
+
       @Override
       public boolean touchDown(int x, int y, int pointer, int button) {
         return send("down", x, y);
@@ -108,7 +117,19 @@ public class SampleApp extends ApplicationAdapter {
 
       @Override
       public boolean touchUp(int x, int y, int pointer, int button) {
-        return send("up", x, y);
+        send("up", x, y);
+        // A lifted finger hovers over nothing (on desktop the mouse is still there after a click).
+        ApplicationType type = Gdx.app.getType();
+        if (type == ApplicationType.Android || type == ApplicationType.iOS) leave();
+        return true;
+      }
+
+      @Override
+      public boolean touchCancelled(int x, int y, int pointer, int button) {
+        // The system took the touch over: end the hover and the press, no click.
+        leave();
+        instance.pointer("up", AWAY, AWAY);
+        return true;
       }
 
       @Override

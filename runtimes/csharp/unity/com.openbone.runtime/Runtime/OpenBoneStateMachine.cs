@@ -146,6 +146,29 @@ namespace OpenBone.Unity
         /// <summary>A skeleton coordinate far from everything: a pointer there hits no slot.</summary>
         const double Away = -1e9;
 
+        /// <summary>The system took the touch over: end the hover and the press, no click.</summary>
+        void PointerCancel()
+        {
+            PointerLeave();
+            Instance?.Pointer("up", Away, Away);
+        }
+
+        /// <summary>
+        /// Whether this touch (any touch when null) was cancelled in this frame. Unity sends a cancelled touch as a normal
+        /// "up"; only the legacy Input manager tells them apart, so this is false when just the new Input System is on.
+        /// </summary>
+        static bool TouchCancelled(int? fingerId)
+        {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                var t = Input.GetTouch(i);
+                if (t.phase == TouchPhase.Canceled && (fingerId == null || t.fingerId == fingerId)) return true;
+            }
+#endif
+            return false;
+        }
+
         bool _pointerOver;
         bool _hasLastMouse;
         Vector3 _lastMouse;
@@ -166,7 +189,8 @@ namespace OpenBone.Unity
             if (Input.GetMouseButtonDown(0)) Pointer("down", world);
             if (Input.GetMouseButtonUp(0))
             {
-                Pointer("up", world);
+                if (TouchCancelled(null)) PointerCancel();
+                else Pointer("up", world);
                 // Unity reports touches as the mouse too; a lifted finger hovers over nothing.
                 if (Input.touchCount > 0) PointerLeave();
             }
@@ -200,6 +224,11 @@ namespace OpenBone.Unity
         public void OnPointerDown(PointerEventData e) => FromEventSystem("down", e);
         public void OnPointerUp(PointerEventData e)
         {
+            if (pointerSource == PointerSource.EventSystem && TouchCancelled(e.pointerId))
+            {
+                PointerCancel();
+                return;
+            }
             FromEventSystem("up", e);
             // Released after leaving (a drag that ended elsewhere): no exit follows, so end the hover here.
             if (!_pointerOver && pointerSource == PointerSource.EventSystem) PointerLeave();
