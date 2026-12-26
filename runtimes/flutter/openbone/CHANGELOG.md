@@ -1,3 +1,8 @@
+## 0.6.2
+
+- Buttons no longer stay in their hover state after a tap, and hovers end when the mouse leaves the view.
+- A touch the system cancels (a system gesture, a scrolling parent) no longer leaves a button pressed.
+
 ## 0.6.1
 
 - No changes to the plugin; released with the other OpenBone packages.
