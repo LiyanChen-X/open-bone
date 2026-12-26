@@ -14,8 +14,8 @@
 #include <godot_cpp/classes/system_font.hpp>
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
+#include <godot_cpp/classes/input_event_mouse.hpp>
 #include <godot_cpp/classes/input_event_mouse_button.hpp>
-#include <godot_cpp/classes/input_event_mouse_motion.hpp>
 #include <godot_cpp/classes/marshalls.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/classes/resource_loader.hpp>
@@ -272,6 +272,7 @@ void OpenBoneSprite::_bind_methods() {
   ClassDB::bind_method(D_METHOD("get_input", "name"), &OpenBoneSprite::get_input);
   ClassDB::bind_method(D_METHOD("get_active_state", "layer"), &OpenBoneSprite::get_active_state, DEFVAL(0));
   ClassDB::bind_method(D_METHOD("pointer", "type", "skeleton_position"), &OpenBoneSprite::pointer);
+  ClassDB::bind_method(D_METHOD("pointer_leave"), &OpenBoneSprite::pointer_leave);
   ClassDB::bind_method(D_METHOD("advance", "delta"), &OpenBoneSprite::advance);
   ClassDB::bind_method(D_METHOD("get_animations"), &OpenBoneSprite::get_animations);
   ClassDB::bind_method(D_METHOD("get_state_machines"), &OpenBoneSprite::get_state_machines);
@@ -565,16 +566,38 @@ void OpenBoneSprite::pointer(int type, const Vector2& p) {
   instance->pointer(type == 0 ? ob::PointerEvent::Down : type == 1 ? ob::PointerEvent::Up : ob::PointerEvent::Move, p.x, p.y);
 }
 
+/** Far from everything: a pointer there hits no slot. */
+static const Vector2 AWAY(-1e9f, -1e9f);
+
+void OpenBoneSprite::pointer_leave() { pointer(4, AWAY); }
+
+void OpenBoneSprite::_notification(int what) {
+  // The mouse left the window: no more motion events come, so nothing else would end the hover.
+  if (what == NOTIFICATION_WM_MOUSE_EXIT && handle_input && instance && instance->stateMachine) pointer_leave();
+}
+
 void OpenBoneSprite::_unhandled_input(const Ref<InputEvent>& event) {
   if (!handle_input || !instance || !instance->stateMachine || Engine::get_singleton()->is_editor_hint()) return;
+  Ref<InputEventMouse> mouse = event;
+  if (mouse.is_null()) return;
+  // The event's own position: for a touch (which Godot sends as a mouse event) the mouse may be somewhere else.
+  mouse = make_input_local(event);
+  const Vector2 local(mouse->get_position().x, -mouse->get_position().y);
   Ref<InputEventMouseButton> mb = event;
-  Ref<InputEventMouseMotion> mm = event;
-  if (mb.is_valid() && mb->get_button_index() == MOUSE_BUTTON_LEFT) {
-    const Vector2 local = to_local(get_global_mouse_position());
-    pointer(mb->is_pressed() ? 0 : 1, Vector2(local.x, -local.y));
-  } else if (mm.is_valid()) {
-    const Vector2 local = to_local(get_global_mouse_position());
-    pointer(4, Vector2(local.x, -local.y));
+  if (mb.is_null()) {
+    pointer(4, local);
+  } else if (mb->get_button_index() == MOUSE_BUTTON_LEFT) {
+    if (mb->is_pressed()) {
+      pointer(0, local);
+    } else if (mb->is_canceled()) {
+      // The system took the touch over: end the hover and the press, no click.
+      pointer_leave();
+      pointer(1, AWAY);
+    } else {
+      pointer(1, local);
+      // A lifted finger hovers over nothing (the mouse is still there after a click).
+      if (mb->get_device() == InputEvent::DEVICE_ID_EMULATION) pointer_leave();
+    }
   }
 }
 

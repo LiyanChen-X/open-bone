@@ -353,6 +353,16 @@ namespace UnityEngine
         public static Vector3 mousePosition => default;
         public static bool GetMouseButtonDown(int button) => false;
         public static bool GetMouseButtonUp(int button) => false;
+        public static int touchCount => 0;
+        public static Touch GetTouch(int index) => default;
+    }
+
+    public enum TouchPhase { Began, Moved, Stationary, Ended, Canceled }
+
+    public struct Touch
+    {
+        public int fingerId { get; set; }
+        public TouchPhase phase { get; set; }
     }
 
     public sealed class AudioClip : Object
@@ -411,6 +421,7 @@ namespace UnityEngine.EventSystems
 {
     public class PointerEventData
     {
+        public int pointerId { get; set; }
         public Vector2 position { get; set; }
         public Camera pressEventCamera => null;
         public Camera enterEventCamera => null;

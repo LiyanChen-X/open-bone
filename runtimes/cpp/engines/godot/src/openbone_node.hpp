@@ -84,7 +84,10 @@ class OpenBoneSprite : public Node2D {
   bool fire(const String& name);
   Variant get_input(const String& name) const;
   String get_active_state(int layer = 0) const;
+  /** Pointer in skeleton space: type 0 = down, 1 = up, anything else = move. handle_input calls it for you. */
   void pointer(int type, const Vector2& skeleton_position);
+  /** The pointer is gone (a lifted finger, the mouse left): ends hovers, so exit listeners run. */
+  void pointer_leave();
   void advance(double delta);
   PackedStringArray get_animations() const;
   PackedStringArray get_state_machines() const;
@@ -100,6 +103,7 @@ class OpenBoneSprite : public Node2D {
 
  protected:
   static void _bind_methods();
+  void _notification(int what);
 
  private:
   String document_path, animation, state_machine, skin;

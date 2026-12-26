@@ -46,3 +46,13 @@ export function pointerEvents(mod: Module) {
   scene.handlers.get("pointermove")!({ x: 5000, y: 500 }); // outside the artboard: leave
   return seen;
 }
+
+/** Taps, clicks and cancelled touches on an example (the same on both majors): an input's value after each step. */
+export function pointerSteps(mod: Module, file: string, input: string, at: { x: number; y: number }, steps: [event: string, pointer?: object][]) {
+  const { obj, scene } = makeObject(mod, { file });
+  return steps.map(([event, pointer]) => {
+    scene.handlers.get(event)!({ ...at, wasTouch: false, wasCanceled: false, ...pointer });
+    obj.preUpdate(0, 16);
+    return obj.getInput(input);
+  });
+}

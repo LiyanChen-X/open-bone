@@ -107,6 +107,47 @@ describe("Pixi object", () => {
     expect(seen).toEqual(["down", "up", "move"]);
   });
 
+  describe("hover", () => {
+    const setup = (file: string) => {
+      const a = asset({ file });
+      const driver = OpenBoneDriver.createSync(a.doc, "", { audio: false });
+      const obj = new OpenBone(a, driver, { autoUpdate: false });
+      const send = (type: string, pointerType: string, y = 0, native = type) => {
+        obj.emit(type as "pointerdown", { pointerType, nativeEvent: { type: native }, getLocalPosition: (c: Container) => c.toLocal({ x: 0, y }, obj) } as never);
+        obj.update(1 / 60);
+      };
+      obj.update(1 / 60);
+      return { obj, send };
+    };
+
+    it("ends when a finger lifts, not after a mouse click", () => {
+      const { obj, send } = setup("button.obone");
+      send("pointerdown", "touch");
+      expect(obj.getInput("hover")).toBe(true);
+      send("pointerup", "touch");
+      expect(obj.getInput("hover")).toBe(false);
+      send("pointerdown", "mouse");
+      send("pointerup", "mouse");
+      expect(obj.getInput("hover")).toBe(true);
+      send("pointerleave", "mouse", 0, "pointermove"); // covered by another object
+      expect(obj.getInput("hover")).toBe(true);
+      send("pointerleave", "mouse"); // left the canvas
+      expect(obj.getInput("hover")).toBe(false);
+    });
+
+    it("a cancelled touch is not a click", () => {
+      const { obj, send } = setup("walker.obone");
+      const walk = obj.getInput("walk");
+      send("pointerdown", "touch", 30);
+      send("pointerleave", "touch", 30);
+      send("pointerup", "touch", 30);
+      expect(obj.getInput("walk")).toBe(walk);
+      send("pointerdown", "touch", 30);
+      send("pointerup", "touch", 30);
+      expect(obj.getInput("walk")).toBe(!walk);
+    });
+  });
+
   it("skins, inputs and speed go through to the runtime", () => {
     const a = asset({ file: "knight.obone" });
     const driver = OpenBoneDriver.createSync(a.doc, "", { audio: false });
