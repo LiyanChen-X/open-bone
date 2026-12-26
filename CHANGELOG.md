@@ -8,6 +8,9 @@ OpenBone uses one version for the whole repo (packages, editor, desktop app, nat
   the mouse leaves the view on macOS, Android and Flutter.
 - iOS and Android: a touch the system cancels (a system gesture, a scrolling parent) no longer counts as a click. In
   Flutter it no longer leaves the button pressed.
+- **The same fix in Pixi, Phaser, Godot, Unity and Cocos2d-x**: hovers end when a finger lifts. In Pixi, Phaser and Godot
+  they also end when the mouse leaves the canvas or window. In Pixi, Phaser, Godot and Cocos2d-x a cancelled touch ends
+  the press without a click.
 
 ## 0.6.1 (2026-12-26)
 

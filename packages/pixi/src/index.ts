@@ -425,9 +425,22 @@ export class OpenBone extends Container {
       this.driver.pointer(type, p.x, p.y);
     };
     this.on("pointerdown", send("down"));
-    this.on("pointerup", send("up"));
-    this.on("pointerupoutside", send("up"));
+    // A lifted finger hovers over nothing; a mouse is still where it clicked.
+    const up = (e: FederatedPointerEvent) => {
+      send("up")(e);
+      if (e.pointerType === "touch") this.driver.pointerLeave();
+    };
+    this.on("pointerup", up);
+    this.on("pointerupoutside", up);
     this.on("globalpointermove", send("move"));
+    this.on("pointerleave", (e) => {
+      // Pixi also sends this when another object covers this one; only leaving the canvas counts.
+      const native = e.nativeEvent.type;
+      if (native !== "pointerleave" && native !== "mouseout") return;
+      // Pixi has no cancel event: a touch that leaves while still pressed was cancelled.
+      if (e.pointerType === "touch") this.driver.pointerCancel();
+      else this.driver.pointerLeave();
+    });
   }
 
   override destroy(options?: Parameters<Container["destroy"]>[0]) {

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { GEOMETRY_CASES, type GeometryCase, type RefDraw, flatten, installFakeOffscreenCanvas, webglReference } from "../../engine-kit/test/reference.ts";
-import { makeObject, pointerEvents, unpack } from "./helpers.ts";
+import { makeObject, pointerEvents, pointerSteps, unpack } from "./helpers.ts";
 
 vi.mock("phaser", () => import("./phaser-stub.ts"));
 const mod = await import("../src/index.ts");
@@ -130,5 +130,18 @@ describe("Phaser 3 object", () => {
       ["down", 10, 30],
       ["move", -1e9, -1e9],
     ]);
+  });
+
+  it("ends hovers when a finger lifts or the mouse leaves the canvas", () => {
+    const touch = { wasTouch: true };
+    const steps = pointerSteps(mod, "button.obone", "hover", { x: 0, y: 0 }, [["pointerdown", touch], ["pointerup", touch], ["pointerdown"], ["pointerup"], ["gameout"]]);
+    expect(steps).toEqual([true, false, true, true, false]);
+  });
+
+  it("does not click on a cancelled touch", () => {
+    const touch = { wasTouch: true };
+    const [down, cancelled, , tapped] = pointerSteps(mod, "walker.obone", "walk", { x: 0, y: 30 }, [["pointerdown", touch], ["pointerup", { wasTouch: true, wasCanceled: true }], ["pointerdown", touch], ["pointerup", touch]]);
+    expect(cancelled).toBe(down);
+    expect(tapped).toBe(!down);
   });
 });

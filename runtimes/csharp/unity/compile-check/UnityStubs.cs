@@ -353,6 +353,7 @@ namespace UnityEngine
         public static Vector3 mousePosition => default;
         public static bool GetMouseButtonDown(int button) => false;
         public static bool GetMouseButtonUp(int button) => false;
+        public static int touchCount => 0;
     }
 
     public sealed class AudioClip : Object

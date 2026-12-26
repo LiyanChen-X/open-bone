@@ -362,6 +362,11 @@ void OpenBoneNode::syncText() {
 
 void OpenBoneNode::pointer(ob::PointerEvent type, const Vec2& p) { _instance->pointer(type, p.x, p.y); }
 
+/** Far from everything: a pointer there hits no slot. */
+static const Vec2 kAway(-1e9f, -1e9f);
+
+void OpenBoneNode::pointerLeave() { pointer(ob::PointerEvent::Move, kAway); }
+
 void OpenBoneNode::enableTouch() {
   auto* touch = EventListenerTouchOneByOne::create();
   touch->onTouchBegan = [this](Touch* t, Event*) {
@@ -369,7 +374,18 @@ void OpenBoneNode::enableTouch() {
     return true;
   };
   touch->onTouchMoved = [this](Touch* t, Event*) { pointer(ob::PointerEvent::Move, convertToNodeSpace(t->getLocation())); };
-  touch->onTouchEnded = [this](Touch* t, Event*) { pointer(ob::PointerEvent::Up, convertToNodeSpace(t->getLocation())); };
+  touch->onTouchEnded = [this](Touch* t, Event*) {
+    pointer(ob::PointerEvent::Up, convertToNodeSpace(t->getLocation()));
+#if CC_TARGET_PLATFORM == CC_PLATFORM_IOS || CC_TARGET_PLATFORM == CC_PLATFORM_ANDROID
+    // A lifted finger hovers over nothing. (On desktop, touches are mouse clicks and the mouse is still there.)
+    pointerLeave();
+#endif
+  };
+  touch->onTouchCancelled = [this](Touch*, Event*) {
+    // The system took the touch over: end the hover and the press, no click.
+    pointerLeave();
+    pointer(ob::PointerEvent::Up, kAway);
+  };
   _eventDispatcher->addEventListenerWithSceneGraphPriority(touch, this);
   auto* mouse = EventListenerMouse::create();
   mouse->onMouseMove = [this](EventMouse* e) { pointer(ob::PointerEvent::Move, convertToNodeSpace(Vec2(e->getCursorX(), e->getCursorY()))); };

@@ -140,6 +140,13 @@ namespace OpenBone.Unity
             Instance.Pointer(type, p.x, p.y);
         }
 
+        /// <summary>The pointer is gone (a lifted finger, a mouse that left): ends hovers, so exit listeners run.</summary>
+        public void PointerLeave() => Instance?.Pointer("move", Away, Away);
+
+        /// <summary>A skeleton coordinate far from everything: a pointer there hits no slot.</summary>
+        const double Away = -1e9;
+
+        bool _pointerOver;
         bool _hasLastMouse;
         Vector3 _lastMouse;
 
@@ -157,7 +164,12 @@ namespace OpenBone.Unity
             var mouse = Input.mousePosition;
             if (!_hasLastMouse || mouse != _lastMouse) Pointer("move", world);
             if (Input.GetMouseButtonDown(0)) Pointer("down", world);
-            if (Input.GetMouseButtonUp(0)) Pointer("up", world);
+            if (Input.GetMouseButtonUp(0))
+            {
+                Pointer("up", world);
+                // Unity reports touches as the mouse too; a lifted finger hovers over nothing.
+                if (Input.touchCount > 0) PointerLeave();
+            }
             _lastMouse = mouse;
             _hasLastMouse = true;
 #endif
@@ -186,10 +198,26 @@ namespace OpenBone.Unity
         }
 
         public void OnPointerDown(PointerEventData e) => FromEventSystem("down", e);
-        public void OnPointerUp(PointerEventData e) => FromEventSystem("up", e);
+        public void OnPointerUp(PointerEventData e)
+        {
+            FromEventSystem("up", e);
+            // Released after leaving (a drag that ended elsewhere): no exit follows, so end the hover here.
+            if (!_pointerOver && pointerSource == PointerSource.EventSystem) PointerLeave();
+        }
+
         // Enter/exit are derived by the runtime from move events (hit tests on the slots' hit areas).
-        public void OnPointerEnter(PointerEventData e) => FromEventSystem("move", e);
-        public void OnPointerExit(PointerEventData e) => FromEventSystem("move", e);
+        public void OnPointerEnter(PointerEventData e)
+        {
+            _pointerOver = true;
+            FromEventSystem("move", e);
+        }
+
+        // Also sent when a finger lifts, with the position still over the object: so leave instead of moving there.
+        public void OnPointerExit(PointerEventData e)
+        {
+            _pointerOver = false;
+            if (pointerSource == PointerSource.EventSystem) PointerLeave();
+        }
 #if UNITY_2021_2_OR_NEWER
         public void OnPointerMove(PointerEventData e) => FromEventSystem("move", e);
 #endif

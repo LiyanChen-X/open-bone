@@ -320,15 +320,24 @@ export class OpenBoneGameObject extends Phaser.GameObjects.GameObject implements
       this.driver.pointer(type, p.x, -p.y);
     };
     const down = send("down");
-    const up = send("up");
+    const release = send("up");
+    const up = (pointer: Phaser.Input.Pointer) => {
+      // Phaser reports a cancelled touch as a normal release.
+      if (!pointer.wasTouch || !pointer.wasCanceled) release(pointer);
+      // A lifted finger hovers over nothing (and ends a press it dragged off the artboard); a mouse is still there.
+      if (pointer.wasTouch) this.driver.pointerCancel();
+    };
     const move = send("move");
+    const leave = () => this.driver.pointerLeave();
     input.on("pointerdown", down);
     input.on("pointerup", up);
     input.on("pointermove", move);
+    input.on("gameout", leave);
     this.unbindPointer = () => {
       input.off("pointerdown", down);
       input.off("pointerup", up);
       input.off("pointermove", move);
+      input.off("gameout", leave);
     };
   }
 

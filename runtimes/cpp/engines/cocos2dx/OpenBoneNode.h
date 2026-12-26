@@ -39,6 +39,8 @@ class OpenBoneNode : public cocos2d::Node {
   void setSkin(const std::string& skin);
   /** Pointer in skeleton space (node space). Touch/mouse listeners installed by enableTouch() call this. */
   void pointer(openbone::PointerEvent type, const cocos2d::Vec2& p);
+  /** The pointer is gone (a lifted finger): ends hovers, so exit listeners run. */
+  void pointerLeave();
   void enableTouch();
   openbone::Instance* instance() { return _instance.get(); }
 

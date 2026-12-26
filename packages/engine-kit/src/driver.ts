@@ -59,6 +59,7 @@ export class OpenBoneDriver {
   private _speed = 1;
   /** True while the pointer is over the object (so leaving sends one "move" far outside, ending hovers). */
   private pointerInside = false;
+  private pointerPressed = false;
 
   private constructor(
     public readonly doc: OpenBoneDocument,
@@ -166,6 +167,7 @@ export class OpenBoneDriver {
   /** Pointer at a point in skeleton space (y-up). */
   pointer(type: "down" | "up" | "move", x: number, y: number) {
     this.pointerInside = true;
+    if (type !== "move") this.pointerPressed = type === "down";
     this.instance.pointer(type, x, y);
   }
   /** The pointer left the object or the canvas: ends hovers (listeners' exit actions run). */
@@ -173,6 +175,13 @@ export class OpenBoneDriver {
     if (!this.pointerInside) return;
     this.pointerInside = false;
     this.instance.pointer("move", -1e9, -1e9);
+  }
+  /** The pointer is gone without a release here (a cancelled touch): ends hovers and a press still held, without a click. */
+  pointerCancel() {
+    this.pointerLeave();
+    if (!this.pointerPressed) return;
+    this.pointerPressed = false;
+    this.instance.pointer("up", -1e9, -1e9);
   }
 
   /** Listen to the instance: "event" (fired events), "stateChange", "audio" (sound commands). Returns an unsubscribe function. */
