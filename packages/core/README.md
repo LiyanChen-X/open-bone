@@ -198,6 +198,8 @@ Skeleton JSON in the 3.8–4.2 layout (with its `.atlas` or loose images) and Dr
 next to the JSON, cuts the atlas regions back into images and embeds them; the CLI does the same with
 `openbone import hero.json`.
 
+When a clipping attachment names its own slot as the end, the importer keeps the mask active through the last slot.
+
 ```ts
 import { writeFileSync } from "node:fs";
 import { serialize } from "@openbone/core";
