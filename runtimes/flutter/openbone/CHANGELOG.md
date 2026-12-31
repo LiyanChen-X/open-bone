@@ -1,3 +1,7 @@
+## 0.6.3
+
+- No changes to the plugin; released with the other OpenBone packages.
+
 ## 0.6.2
 
 - Buttons no longer stay in their hover state after a tap, and hovers end when the mouse leaves the view.
