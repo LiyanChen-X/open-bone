@@ -6,9 +6,10 @@ import { defineOp, hex, ref } from "./registry.ts";
 
 // An array of length 2, not z.tuple: a tuple becomes draft-07 `items: [...]`, which strict
 // JSON Schema 2020-12 validators (e.g. the Claude API) reject, dropping the whole tool.
-const range = (what: string, min = -Infinity) =>
+// No `min` = no lower limit: .min(-Infinity) would end up as `"minimum": null`, which is not valid JSON Schema.
+const range = (what: string, min?: number) =>
   z
-    .array(z.number().min(min))
+    .array(min === undefined ? z.number() : z.number().min(min))
     .length(2)
     .refine(([a, b]) => a! <= b!, { message: "min must be <= max" })
     .describe(`${what} as [min, max]; each particle picks a random value in between`) as unknown as z.ZodType<[number, number]>;
