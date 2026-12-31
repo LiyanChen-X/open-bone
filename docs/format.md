@@ -263,6 +263,9 @@ An animation has a `duration`, `timelines`, `events` and optional `audio` keys. 
 (left out of exports unless picked), `color` (for the editor's lists) and `markers`: `[{ "time", "name", "color?" }]`,
 named points in time shown on the editor's timeline. Runtimes ignore `color` and `markers`.
 
+The skeleton JSON importer uses one easing curve per colour key. For separate 4.x channel curves, the first
+changing channel sets the easing for that colour. Light and dark keys are handled separately.
+
 | `target` | `property` | Notes |
 |---|---|---|
 | `bone` | `rotation`, `x`, `y`, `scaleX`, `scaleY`, `shearX`, `shearY` | |
