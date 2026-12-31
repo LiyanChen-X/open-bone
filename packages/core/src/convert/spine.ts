@@ -40,7 +40,7 @@ import { type AtlasCrop, type ImportResult, type SourceImage, findSourceImage, h
 // biome-ignore lint: source JSON is untyped
 type J = any;
 
-const TRANSPARENT_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+const TRANSPARENT_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
 /** True for JSON that looks like this skeleton format (not an OpenBone document, not DragonBones). */
 export function isSpineJson(j: unknown): boolean {
@@ -121,7 +121,8 @@ export function parseSpineAtlas(text: string): ParsedSpineAtlas {
         out.pages.push(page);
         expectPage = false;
       } else {
-        regionName = line;
+        // A trailing space can be part of the attachment path in the skeleton JSON.
+        regionName = raw.trimStart();
         region = {};
       }
       continue;
@@ -175,6 +176,7 @@ interface Ctx {
   warnings: Set<string>;
   missing: Set<string>;
   images: Map<string, SourceImage> | Record<string, SourceImage>;
+  paddedImages: Map<string, SourceImage>;
   imageIds: Map<string, Id>;
   boneByName: Map<string, BoneData>;
   bonesByIndex: BoneData[];
@@ -198,7 +200,10 @@ function imageFor(ctx: Ctx, path: string, w: number, h: number): Id {
   const key = imageKey(path);
   const known = ctx.imageIds.get(key);
   if (known) return known;
-  const src = findSourceImage(ctx.images, path);
+  const trimmed = path.trimEnd();
+  const src = findSourceImage(ctx.images, path)
+    ?? (trimmed !== path ? findSourceImage(ctx.images, trimmed) : undefined)
+    ?? findSourceImage(ctx.paddedImages, trimmed);
   const img: ImageAsset = src
     ? { id: newId("img"), name: key, src: src.src, width: src.width, height: src.height }
     : { id: newId("img"), name: key, src: TRANSPARENT_PNG, width: Math.max(1, Math.round(w || 1)), height: Math.max(1, Math.round(h || 1)) };
@@ -422,6 +427,7 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
     warnings: new Set(),
     missing: new Set(),
     images,
+    paddedImages: new Map(),
     imageIds: new Map(),
     boneByName: new Map(),
     bonesByIndex: [],
@@ -437,6 +443,12 @@ export function importSpine(input: string | object, images: Map<string, SourceIm
     slowPaths: new Set(),
     world: null,
   };
+
+  // An unpadded path could already resolve a padded atlas name when the parser trimmed every line.
+  for (const [name, image] of images instanceof Map ? images : Object.entries(images)) {
+    const trimmed = name.trimEnd();
+    if (trimmed !== name && !ctx.paddedImages.has(trimmed)) ctx.paddedImages.set(trimmed, image);
+  }
 
   // Artboard from the setup-pose bounds, with a margin.
   const sk = j.skeleton ?? {};

@@ -198,6 +198,9 @@ Skeleton JSON in the 3.8–4.2 layout (with its `.atlas` or loose images) and Dr
 next to the JSON, cuts the atlas regions back into images and embeds them; the CLI does the same with
 `openbone import hero.json`.
 
+Atlas region names keep trailing spaces. If the exact image path is missing, the importer also tries the path
+without trailing whitespace. Missing images keep their dimensions and use a transparent placeholder.
+
 ```ts
 import { writeFileSync } from "node:fs";
 import { serialize } from "@openbone/core";
