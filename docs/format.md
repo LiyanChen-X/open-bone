@@ -263,6 +263,9 @@ An animation has a `duration`, `timelines`, `events` and optional `audio` keys. 
 (left out of exports unless picked), `color` (for the editor's lists) and `markers`: `[{ "time", "name", "color?" }]`,
 named points in time shown on the editor's timeline. Runtimes ignore `color` and `markers`.
 
+An imported 4.x numeric curve can have equal endpoint values and still move in between. The importer splits
+such a curve into two segments so each can use normalised value handles.
+
 | `target` | `property` | Notes |
 |---|---|---|
 | `bone` | `rotation`, `x`, `y`, `scaleX`, `scaleY`, `shearX`, `shearY` | |

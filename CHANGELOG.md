@@ -2,6 +2,10 @@
 
 OpenBone uses one version for the whole repo (packages, editor, desktop app, native runtimes). Set it with `pnpm version:set <major|minor|patch|x.y.z>` and check it with `pnpm version:check`. Versions follow [Semantic Versioning](https://semver.org): while it's 0.x, minor versions may change the `.obone` format or APIs.
 
+## Unreleased
+
+- Skeleton JSON import now preserves 4.x numeric curves that move away from a value and return to it.
+
 ## 0.6.3 (2026-12-31)
 
 - MCP: `add_particles` and `update_particles` no longer have `"minimum": null` in their input schema, which made strict

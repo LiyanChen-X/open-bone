@@ -198,6 +198,8 @@ Skeleton JSON in the 3.8–4.2 layout (with its `.atlas` or loose images) and Dr
 next to the JSON, cuts the atlas regions back into images and embeds them; the CLI does the same with
 `openbone import hero.json`.
 
+When a 4.x numeric curve leaves a value and returns to it, the importer can add one intermediate key to keep the motion.
+
 ```ts
 import { writeFileSync } from "node:fs";
 import { serialize } from "@openbone/core";
