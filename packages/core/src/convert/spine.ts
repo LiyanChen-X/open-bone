@@ -388,7 +388,7 @@ function curveOf(ctx: Ctx, keys: J[], k: number, vi: number, v0: number, v1: num
 function numberKeys(ctx: Ctx, keys: J[], read: (k: J) => number, abs: (v: number) => number, vi = 0): Key<number>[] {
   const raw = keys.map(read);
   return keys.map((k, i) => ({
-    time: r4(k.time ?? 0),
+    time: k.time ?? 0,
     value: r4(abs(raw[i])),
     curve: curveOf(ctx, keys, i, vi, raw[i], raw[i + 1] ?? raw[i]),
   }));
@@ -803,7 +803,7 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
           push("shearY", numberKeys(ctx, keys, (k) => k.value ?? 0, (v) => bone.shearY + v));
           break;
         case "inherit":
-          tl.push({ target: "bone", id: bone.id, property: "inherit", keys: keys.map((k) => ({ time: r4(k.time ?? 0), value: INHERIT[k.inherit ?? "normal"] ?? "normal", curve: "stepped" as const })) });
+          tl.push({ target: "bone", id: bone.id, property: "inherit", keys: keys.map((k) => ({ time: k.time ?? 0, value: INHERIT[k.inherit ?? "normal"] ?? "normal", curve: "stepped" as const })) });
           break;
         default:
           ctx.warnings.add(`Bone timeline "${type}" is not supported; skipped.`);
@@ -821,7 +821,7 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
     const setupRgb = slot.color.slice(1, 7);
     const setupA = slot.color.length > 7 ? slot.color.slice(7, 9) : "ff";
     const colorKeys = (keys: J[], col: (k: J) => string): Key<Hex>[] =>
-      keys.map((k, i) => ({ time: r4(k.time ?? 0), value: color(col(k)), curve: keys[i + 1] ? (k.curve === "stepped" ? "stepped" : "linear") : "linear" }));
+      keys.map((k, i) => ({ time: k.time ?? 0, value: color(col(k)), curve: keys[i + 1] ? (k.curve === "stepped" ? "stepped" : "linear") : "linear" }));
     const alphaHex = (v: number) =>
       Math.round(Math.max(0, Math.min(1, v)) * 255)
         .toString(16)
@@ -830,7 +830,7 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
       if (!Array.isArray(keys) || !keys.length) continue;
       switch (type) {
         case "attachment":
-          tl.push({ target: "slot", id: slot.id, property: "attachment", keys: keys.map((k) => ({ time: r4(k.time ?? 0), value: k.name ?? null, curve: "stepped" as const })) });
+          tl.push({ target: "slot", id: slot.id, property: "attachment", keys: keys.map((k) => ({ time: k.time ?? 0, value: k.name ?? null, curve: "stepped" as const })) });
           break;
         case "color":
         case "rgba":
@@ -862,7 +862,7 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
     if (!c || !keys.length) continue;
     const mix = numberKeys(ctx, keys, (k) => k.mix ?? 1, (v) => v, 0);
     const soft = numberKeys(ctx, keys, (k) => k.softness ?? 0, (v) => v, 1);
-    const step = (f: (k: J) => number): Key<number>[] => keys.map((k) => ({ time: r4(k.time ?? 0), value: f(k), curve: "stepped" as const }));
+    const step = (f: (k: J) => number): Key<number>[] => keys.map((k) => ({ time: k.time ?? 0, value: f(k), curve: "stepped" as const }));
     if (differs(mix, c.mix)) tl.push({ target: "ik", id: c.id, property: "mix", keys: mix });
     if (differs(soft, c.softness)) tl.push({ target: "ik", id: c.id, property: "softness", keys: soft });
     const bend = step((k) => ((k.bendPositive ?? true) ? 1 : -1));
@@ -950,7 +950,7 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
         const layout = ctx.layouts.get(key);
         const verts = att.type === "mesh" || att.type === "path" || att.type === "boundingBox" ? att.vertices.length / 2 : 0;
         const keys: Key<number[]>[] = t.deform.map((k: J, i: number) => ({
-          time: r4(k.time ?? 0),
+          time: k.time ?? 0,
           value: deformOffsets(k, layout, verts),
           curve: curveOf(ctx, t.deform!, i, 0, 0, 1),
         }));
@@ -969,14 +969,14 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
       if (/reverse/i.test(mode)) ctx.warnings.add("Reversed sequence modes play forward in OpenBone.");
       const keys: Key<number>[] = [];
       t.sequence.forEach((k: J, i: number) => {
-        const time = r4(k.time ?? 0);
+        const time = k.time ?? 0;
         const index = k.index ?? 0;
         const m = String(k.mode ?? "hold");
         const next = t.sequence![i + 1];
-        if (m === "hold" || !next || !(k.delay > 0)) keys.push({ time, value: index, curve: "stepped" });
+        const end = (next?.time ?? 0) - 1e-4;
+        if (m === "hold" || end <= time || !(k.delay > 0)) keys.push({ time, value: index, curve: "stepped" });
         else {
           keys.push({ time, value: index, curve: "linear" });
-          const end = r4((next.time ?? 0) - 1e-4);
           keys.push({ time: end, value: r4(index + (end - time) / k.delay), curve: "stepped" });
         }
       });
@@ -993,7 +993,7 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
       target: "drawOrder",
       id: "skeleton",
       property: "order",
-      keys: order.map((k) => ({ time: r4(k.time ?? 0), value: drawOrderFromOffsets(slots.length, (k.offsets ?? []).map((o: J) => ({ slot: index.get(o.slot) ?? -1, offset: o.offset ?? 0 }))).map((i) => slots[i].id), curve: "stepped" as const })),
+      keys: order.map((k) => ({ time: k.time ?? 0, value: drawOrderFromOffsets(slots.length, (k.offsets ?? []).map((o: J) => ({ slot: index.get(o.slot) ?? -1, offset: o.offset ?? 0 }))).map((i) => slots[i].id), curve: "stepped" as const })),
     });
   }
 
@@ -1002,7 +1002,7 @@ function readAnimation(ctx: Ctx, name: string, a: J): AnimationData {
     const ev = ctx.eventByName.get(e.name);
     if (!ev) continue;
     anim.events.push({
-      time: r4(e.time ?? 0),
+      time: e.time ?? 0,
       event: ev.id,
       ...(e.int !== undefined && e.int !== ev.int ? { int: e.int } : {}),
       ...(e.float !== undefined && e.float !== ev.float ? { float: e.float } : {}),

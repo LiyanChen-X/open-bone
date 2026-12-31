@@ -263,6 +263,9 @@ An animation has a `duration`, `timelines`, `events` and optional `audio` keys. 
 (left out of exports unless picked), `color` (for the editor's lists) and `markers`: `[{ "time", "name", "color?" }]`,
 named points in time shown on the editor's timeline. Runtimes ignore `color` and `markers`.
 
+The skeleton JSON importer preserves source key and event times in seconds. Rounding these times can move
+a stepped change past the frame that should display it.
+
 | `target` | `property` | Notes |
 |---|---|---|
 | `bone` | `rotation`, `x`, `y`, `scaleX`, `scaleY`, `shearX`, `shearY` | |
