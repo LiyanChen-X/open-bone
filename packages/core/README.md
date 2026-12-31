@@ -198,6 +198,8 @@ Skeleton JSON in the 3.8–4.2 layout (with its `.atlas` or loose images) and Dr
 next to the JSON, cuts the atlas regions back into images and embeds them; the CLI does the same with
 `openbone import hero.json`.
 
+The importer unwraps 3.8 rotation keys along the shortest arc. It preserves full turns in 4.x files.
+
 ```ts
 import { writeFileSync } from "node:fs";
 import { serialize } from "@openbone/core";

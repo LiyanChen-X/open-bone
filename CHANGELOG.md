@@ -2,6 +2,10 @@
 
 OpenBone uses one version for the whole repo (packages, editor, desktop app, native runtimes). Set it with `pnpm version:set <major|minor|patch|x.y.z>` and check it with `pnpm version:check`. Versions follow [Semantic Versioning](https://semver.org): while it's 0.x, minor versions may change the `.obone` format or APIs.
 
+## Unreleased
+
+- Importing 3.8 skeleton JSON no longer makes bones spin the long way when rotations cross 180 degrees.
+
 ## 0.6.3 (2026-12-31)
 
 - MCP: `add_particles` and `update_particles` no longer have `"minimum": null` in their input schema, which made strict
