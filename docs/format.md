@@ -347,6 +347,9 @@ when it ends. Binary files store embedded audio as raw bytes.
 Images are embedded as `data:` URIs or stored as paths relative to the `.obone` file. An image whose `src` is `""`
 exists only in the atlas.
 
+The skeleton JSON importer converts crops from atlas pages marked `pma: true` to straight alpha when saving
+them as standalone images. Each page supplies its own flag.
+
 The optional atlas (set with the `setAtlas` op) has `pages`, packed textures, and `regions`, each saying where an image
 lives in a page:
 
