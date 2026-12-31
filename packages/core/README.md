@@ -198,6 +198,9 @@ Skeleton JSON in the 3.8–4.2 layout (with its `.atlas` or loose images) and Dr
 next to the JSON, cuts the atlas regions back into images and embeds them; the CLI does the same with
 `openbone import hero.json`.
 
+For 4.x skeleton JSON, time handles can lie outside the key span if time stays monotone. The importer warns
+when a curve reverses in time and clamps its time handles.
+
 ```ts
 import { writeFileSync } from "node:fs";
 import { serialize } from "@openbone/core";
